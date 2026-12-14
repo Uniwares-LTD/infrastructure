@@ -228,6 +228,22 @@ class ConfigurationIdentityTests(unittest.TestCase):
     second=host.approval_observed();self.assertNotEqual(first['configurationHash'],second['configurationHash'])
     self.assertNotIn('private-password',json.dumps(first));self.assertNotIn('private-recovery-password',json.dumps(first))
 
+ def test_missing_or_unsafe_recovery_prerequisite_is_an_owner_action_without_host_detail(self):
+  with tempfile.TemporaryDirectory() as temp:
+   root=Path(temp);private=root/'fixture/staging';private.mkdir(parents=True)
+   runtime=private/'runtime.env';runtime.write_text('MONGODB_URI=mongodb://fixture\n');runtime.chmod(0o600)
+   def trusted(path):
+    if not path.exists():raise FileNotFoundError(str(path))
+   host=data.Host.__new__(data.Host);host.project='fixture';host.target='staging';host.runtime=runtime;host.d=SimpleNamespace(trusted=trusted);host.observed={'installedRevision':'a'*64,'configurationHash':'b'*64}
+   def refused():
+    with self.assertRaises(ValueError) as caught:host.approval_observed()
+    self.assertEqual(str(caught.exception),'OWNER_ACTION_REQUIRED');self.assertNotIn(str(root),str(caught.exception))
+   with patch('recovery.RUNTIME',root):
+    refused()
+    recovery=private/'recovery.json';recovery.write_text('not json');recovery.chmod(0o600);refused()
+    recovery.write_text(json.dumps({'passwordFile':str(private/'missing')}));refused()
+    password=private/'password';password.write_text('x');password.chmod(0o644);recovery.write_text(json.dumps({'passwordFile':str(password)}));refused()
+
 
 class AuthoritativeJournalTests(unittest.TestCase):
  def test_missing_or_contradictory_journal_blocks_despite_complete_ledger_and_report(self):

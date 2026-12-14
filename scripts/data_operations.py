@@ -114,10 +114,16 @@ class Host:
         # Keep the v2 plan shape: expected.configurationHash binds private host
         # inputs as well as the public configuration for this new capability.
         from recovery import RUNTIME,file_hash
-        private=RUNTIME/self.project/self.target/'recovery.json';self.d.trusted(private)
-        if private.stat().st_mode & 0o077:raise ValueError('RECOVERY_CREDENTIAL_PERMISSIONS')
-        config=json.loads(private.read_text());password=Path(config['passwordFile']);self.d.trusted(password)
-        if password.stat().st_mode & 0o077:raise ValueError('RECOVERY_CREDENTIAL_PERMISSIONS')
+        private=RUNTIME/self.project/self.target/'recovery.json'
+        try:
+            self.d.trusted(private)
+            if private.stat().st_mode & 0o077:raise ValueError('RECOVERY_CREDENTIAL_PERMISSIONS')
+            config=json.loads(private.read_text());password=Path(config['passwordFile']);self.d.trusted(password)
+            if password.stat().st_mode & 0o077:raise ValueError('RECOVERY_CREDENTIAL_PERMISSIONS')
+        except (OSError,ValueError,KeyError,TypeError):
+            # A missing, untrusted or unreadable recovery prerequisite is an owner setup action;
+            # the restricted caller must not learn host paths or values.
+            raise ValueError('OWNER_ACTION_REQUIRED') from None
         return dict(self.observed,configurationHash=digest({'public':self.observed['configurationHash'],'runtime':file_hash(self.runtime),'recovery':file_hash(private),'password':file_hash(password),'controller':{item.name:file_hash(item) for item in sorted(Path(__file__).parent.iterdir()) if item.suffix in ('.py','.cjs')}}))
 
     def base(self,image):
