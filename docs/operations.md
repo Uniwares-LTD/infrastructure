@@ -133,8 +133,8 @@ SSH dispatch. It preserves account privileges and does not start containers.
 Supported scope is staging AI/MCP runtime settings and S3-compatible asset storage
 (`ASSET_STORE=s3`, public `ASSET_S3_*` settings and the two asset credentials); base
 identity, Firebase, MongoDB, Redis and payments changes are rejected. Moving from Mongo
-to S3 keeps files already stored in Mongo readable; leaving S3 is refused because its
-files would become unreadable. The heading keeps its name for existing links.
+to S3 keeps files already stored in Mongo readable; leaving S3, or changing its endpoint,
+region, bucket or prefix, is refused because its files would become unreadable. The heading keeps its name for existing links.
 
 The reviewed operator package must include this script and its sibling
 `bootstrap-deploy.py`, a checksum-verified immutable app archive and a root-only

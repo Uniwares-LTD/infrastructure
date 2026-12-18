@@ -20,6 +20,7 @@ PUBLIC = {'DIFY_MODE', 'DIFY_BASE_URL', 'DIFY_CONSOLE_URL', 'DIFY_WORKSPACE_ID',
 PRIVATE = {'DIFY_MANAGEMENT_KEY', 'DIFY_CREDENTIAL_ENCRYPTION_KEY', 'PERSONA_COMPLETION_API_KEY',
            'ASSET_S3_ACCESS_KEY_ID', 'ASSET_S3_SECRET_ACCESS_KEY'}
 ASSET_PRIVATE = ('ASSET_S3_ACCESS_KEY_ID', 'ASSET_S3_SECRET_ACCESS_KEY')
+ASSET_LOCATION = ('ASSET_S3_ENDPOINT', 'ASSET_S3_REGION', 'ASSET_S3_BUCKET', 'ASSET_S3_PREFIX')
 
 
 def sync_directory(path):
@@ -76,6 +77,7 @@ def merge(old_public, new_public, old_runtime, private, target="staging"):
             raise ValueError('Invalid private value')
     values = runtime_values(old_runtime)
     previous_store = values.get('ASSET_STORE', 'mongo')
+    previous_location = {k: values.get(k) for k in ASSET_LOCATION}
     values.update({k: v for k, v in new_public['runtime'].items() if v is not None})
     values.update(private)
     if values.get('FIREBASE_AUTH_EMULATOR_HOST') or values.get('APP_ENV') != target:
@@ -88,6 +90,8 @@ def merge(old_public, new_public, old_runtime, private, target="staging"):
     # Files already written to S3 are unreadable from Mongo mode: returning needs a migration.
     if previous_store == 's3' and store != 's3':
         raise ValueError('Leaving S3 asset storage requires a separate migration')
+    if previous_store == 's3' and any(values.get(k) != v for k, v in previous_location.items()):
+        raise ValueError('Moving S3 asset storage requires a separate migration')
     if store == 's3':
         if not all(values.get(key) for key in ASSET_PRIVATE):
             raise ValueError('S3 asset storage requires its access key and secret')
