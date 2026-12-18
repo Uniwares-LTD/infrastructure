@@ -42,6 +42,39 @@ class ConfigUpdateTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 update.merge(self.public, self.public, self.raw, {'DIFY_MANAGEMENT_KEY': value})
 
+    def s3(self):
+        target = copy.deepcopy(self.public)
+        target['runtime'].update(ASSET_STORE='s3', ASSET_S3_ENDPOINT='https://account.r2.example',
+                                 ASSET_S3_REGION='auto', ASSET_S3_BUCKET='synthetic-assets',
+                                 ASSET_S3_PREFIX='synthetic', ASSET_S3_FORCE_PATH_STYLE='true')
+        return target
+
+    def test_s3_asset_storage_requires_both_credentials(self):
+        target = self.s3()
+        keys = {'ASSET_S3_ACCESS_KEY_ID': 'synthetic-id', 'ASSET_S3_SECRET_ACCESS_KEY': 'synthetic-secret'}
+        with self.assertRaises(ValueError):
+            update.merge(self.public, target, self.raw, {'ASSET_S3_ACCESS_KEY_ID': 'synthetic-id'})
+        result = update.runtime_values(update.merge(self.public, target, self.raw, keys))
+        self.assertEqual(result['ASSET_STORE'], 's3')
+        self.assertEqual(result['ASSET_S3_SECRET_ACCESS_KEY'], 'synthetic-secret')
+        self.assertEqual(result['MONGODB_URI'], 'existing-private')
+        # Rotation: same public settings, new keys only.
+        rotated = update.runtime_values(update.merge(target, target, update.merge(self.public, target, self.raw, keys),
+                                                     {**keys, 'ASSET_S3_SECRET_ACCESS_KEY': 'rotated'}))
+        self.assertEqual(rotated['ASSET_S3_SECRET_ACCESS_KEY'], 'rotated')
+        bad = copy.deepcopy(target)
+        bad['runtime']['ASSET_S3_ENDPOINT'] = 'http://account.r2.example'
+        with self.assertRaises(ValueError):
+            update.merge(self.public, bad, self.raw, keys)
+
+    def test_s3_credentials_without_s3_store_and_leaving_s3_refused(self):
+        keys = {'ASSET_S3_ACCESS_KEY_ID': 'synthetic-id', 'ASSET_S3_SECRET_ACCESS_KEY': 'synthetic-secret'}
+        with self.assertRaises(ValueError):
+            update.merge(self.public, self.public, self.raw, keys)
+        installed = update.merge(self.public, self.s3(), self.raw, keys)
+        with self.assertRaises(ValueError):
+            update.merge(self.s3(), self.public, installed, {})
+
     def test_live_dify_requires_dedicated_encryption_and_referenced_key(self):
         target = copy.deepcopy(self.public)
         target['runtime'].update(DIFY_MODE='live', DIFY_ORCHESTRATORS_JSON=json.dumps([{'keyEnv':'DIFY_KEY_STAGE'}]))

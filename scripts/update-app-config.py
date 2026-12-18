@@ -14,8 +14,12 @@ import tempfile
 PUBLIC = {'DIFY_MODE', 'DIFY_BASE_URL', 'DIFY_CONSOLE_URL', 'DIFY_WORKSPACE_ID',
           'DIFY_ORCHESTRATORS_JSON', 'MCP_ENABLED', 'MCP_CLIENTS_JSON',
           'MCP_ALLOWED_HOSTS_JSON', 'RUN_MCP_CLIENT_ID',
-          'PERSONA_COMPLETION_MODE', 'PERSONA_COMPLETION_BASE_URL'}
-PRIVATE = {'DIFY_MANAGEMENT_KEY', 'DIFY_CREDENTIAL_ENCRYPTION_KEY', 'PERSONA_COMPLETION_API_KEY'}
+          'PERSONA_COMPLETION_MODE', 'PERSONA_COMPLETION_BASE_URL',
+          'ASSET_STORE', 'ASSET_S3_ENDPOINT', 'ASSET_S3_REGION', 'ASSET_S3_BUCKET',
+          'ASSET_S3_PREFIX', 'ASSET_S3_FORCE_PATH_STYLE'}
+PRIVATE = {'DIFY_MANAGEMENT_KEY', 'DIFY_CREDENTIAL_ENCRYPTION_KEY', 'PERSONA_COMPLETION_API_KEY',
+           'ASSET_S3_ACCESS_KEY_ID', 'ASSET_S3_SECRET_ACCESS_KEY'}
+ASSET_PRIVATE = ('ASSET_S3_ACCESS_KEY_ID', 'ASSET_S3_SECRET_ACCESS_KEY')
 
 
 def sync_directory(path):
@@ -62,7 +66,7 @@ def merge(old_public, new_public, old_runtime, private, target="staging"):
         for key in PUBLIC:
             config['runtime'].pop(key, None)
     if before != after:
-        raise ValueError('Only optional AI/MCP runtime settings may change')
+        raise ValueError('Only optional AI/MCP and S3 asset runtime settings may change')
     if not isinstance(private, dict):
         raise ValueError('Private input must be a nonempty object')
     for key, value in private.items():
@@ -71,12 +75,26 @@ def merge(old_public, new_public, old_runtime, private, target="staging"):
         if not isinstance(value, str) or not value or any(c in value for c in '\r\n\0'):
             raise ValueError('Invalid private value')
     values = runtime_values(old_runtime)
+    previous_store = values.get('ASSET_STORE', 'mongo')
     values.update({k: v for k, v in new_public['runtime'].items() if v is not None})
     values.update(private)
     if values.get('FIREBASE_AUTH_EMULATOR_HOST') or values.get('APP_ENV') != target:
         raise ValueError('Local configuration forbidden')
-    if values.get('PAYMENTS_MODE', 'disabled') != 'disabled' or values.get('ASSET_STORE', 'mongo') != 'mongo':
-        raise ValueError('Payments and storage changes are outside this update')
+    if values.get('PAYMENTS_MODE', 'disabled') != 'disabled':
+        raise ValueError('Payments changes are outside this update')
+    store = values.get('ASSET_STORE', 'mongo')
+    if store not in ('mongo', 's3'):
+        raise ValueError('Unsupported asset store')
+    # Files already written to S3 are unreadable from Mongo mode: returning needs a migration.
+    if previous_store == 's3' and store != 's3':
+        raise ValueError('Leaving S3 asset storage requires a separate migration')
+    if store == 's3':
+        if not all(values.get(key) for key in ASSET_PRIVATE):
+            raise ValueError('S3 asset storage requires its access key and secret')
+        if not values.get('ASSET_S3_ENDPOINT', '').startswith('https://') or not values.get('ASSET_S3_BUCKET'):
+            raise ValueError('S3 asset storage requires an HTTPS endpoint and a bucket')
+    elif any(key in private for key in ASSET_PRIVATE):
+        raise ValueError('S3 asset credentials require ASSET_STORE=s3')
     if values.get('DIFY_MODE') == 'live':
         if not values.get('DIFY_MANAGEMENT_KEY') or not re.fullmatch(r'[a-fA-F0-9]{64}', values.get('DIFY_CREDENTIAL_ENCRYPTION_KEY', '')):
             raise ValueError('Live Dify requires management and explicit encryption credentials')
@@ -218,7 +236,7 @@ def main():
                     raise ValueError('Existing candidate bundle differs')
             if (state / ('config-previous-'+args.sha256)).exists():
                 raise ValueError('Prior update for this bundle exists; inspect before retrying')
-            print('Preview passed: optional AI/MCP settings only; runtime and encryption validation passed')
+            print('Preview passed: optional AI/MCP and S3 asset settings only; runtime and encryption validation passed')
             if not args.apply:
                 return
             if not target.exists():
@@ -228,7 +246,7 @@ def main():
                     complete.rename(target)
                     sync_directory(target.parent)
             apply_change(journal, runtime, registration, content, args.sha256)
-            print('AI_CONFIGURATION_PREPARED; application release remains separate')
+            print('CONFIGURATION_PREPARED; application release remains separate')
 
 
 if __name__ == '__main__':
