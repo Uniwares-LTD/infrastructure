@@ -130,14 +130,18 @@ recipient list authoritative; do not make keys downloadable from GitHub.
 `scripts/update-app-config.py` is the root-only update interface used successfully
 on srv1 on 2026-10-25. It runs from a reviewed operator package, not through routine
 SSH dispatch. It preserves account privileges and does not start containers.
-Supported scope is staging AI/MCP runtime settings only; base
-identity, Firebase, MongoDB, Redis, payments and storage changes are rejected.
+Supported scope is staging AI/MCP runtime settings and S3-compatible asset storage
+(`ASSET_STORE=s3`, public `ASSET_S3_*` settings and the two asset credentials); base
+identity, Firebase, MongoDB, Redis and payments changes are rejected. Moving from Mongo
+to S3 keeps files already stored in Mongo readable; leaving S3, or changing its endpoint,
+region, bucket or prefix, is refused because its files would become unreadable. The heading keeps its name for existing links.
 
 The reviewed operator package must include this script and its sibling
 `bootstrap-deploy.py`, a checksum-verified immutable app archive and a root-only
 JSON private-input file. Required arguments are `--project`, `--expected-revision`
 (currently installed bundle SHA-256), `--bundle`, `--sha256` and `--private-input`.
-Preview first; `--apply` selects the validated runtime/control bundle. Concrete
+Preview first; `--apply` selects the validated runtime/control bundle and prints
+`CONFIGURATION_PREPARED` (earlier versions printed `AI_CONFIGURATION_PREPARED`). Concrete
 host commands/checksums are generated only after bindings and the revision are reviewed.
 
 The tool takes the existing application operation lock, checks candidate config and
@@ -147,8 +151,10 @@ are enabled. General key migration is outside this interface. A running app cont
 with the MongoDB Node module is required for the read-only compatibility probe.
 
 The private input accepts only `DIFY_MANAGEMENT_KEY`,
-`DIFY_CREDENTIAL_ENCRYPTION_KEY`, `PERSONA_COMPLETION_API_KEY`, and referenced
-`DIFY_KEY_*`/`MCP_TOKEN_*` credentials. No local environment file is an input.
+`DIFY_CREDENTIAL_ENCRYPTION_KEY`, `PERSONA_COMPLETION_API_KEY`,
+`ASSET_S3_ACCESS_KEY_ID`, `ASSET_S3_SECRET_ACCESS_KEY` (both required with
+`ASSET_STORE=s3`, refused without it) and referenced `DIFY_KEY_*`/`MCP_TOKEN_*`
+credentials. Rotating asset credentials reuses the installed public settings. No local environment file is an input.
 During apply, registration is temporarily invalidated to refuse new dispatch until
 runtime and control selection agree. A private `config-update-pending` journal under
 the app state directory records original bytes; caught failures restore them.

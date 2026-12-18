@@ -42,6 +42,59 @@ class ConfigUpdateTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 update.merge(self.public, self.public, self.raw, {'DIFY_MANAGEMENT_KEY': value})
 
+    def s3(self):
+        target = copy.deepcopy(self.public)
+        target['runtime'].update(ASSET_STORE='s3', ASSET_S3_ENDPOINT='https://account.r2.example',
+                                 ASSET_S3_REGION='auto', ASSET_S3_BUCKET='synthetic-assets',
+                                 ASSET_S3_PREFIX='synthetic', ASSET_S3_FORCE_PATH_STYLE='true')
+        return target
+
+    def test_s3_asset_storage_requires_both_credentials(self):
+        target = self.s3()
+        keys = {'ASSET_S3_ACCESS_KEY_ID': 'synthetic-id', 'ASSET_S3_SECRET_ACCESS_KEY': 'synthetic-secret'}
+        with self.assertRaises(ValueError):
+            update.merge(self.public, target, self.raw, {'ASSET_S3_ACCESS_KEY_ID': 'synthetic-id'})
+        result = update.runtime_values(update.merge(self.public, target, self.raw, keys))
+        self.assertEqual(result['ASSET_STORE'], 's3')
+        self.assertEqual(result['ASSET_S3_SECRET_ACCESS_KEY'], 'synthetic-secret')
+        self.assertEqual(result['MONGODB_URI'], 'existing-private')
+        # Rotation: same public settings, new keys only.
+        rotated = update.runtime_values(update.merge(target, target, update.merge(self.public, target, self.raw, keys),
+                                                     {**keys, 'ASSET_S3_SECRET_ACCESS_KEY': 'rotated'}))
+        self.assertEqual(rotated['ASSET_S3_SECRET_ACCESS_KEY'], 'rotated')
+        bad = copy.deepcopy(target)
+        bad['runtime']['ASSET_S3_ENDPOINT'] = 'http://account.r2.example'
+        with self.assertRaises(ValueError):
+            update.merge(self.public, bad, self.raw, keys)
+
+    def test_s3_credentials_without_s3_store_and_leaving_s3_refused(self):
+        keys = {'ASSET_S3_ACCESS_KEY_ID': 'synthetic-id', 'ASSET_S3_SECRET_ACCESS_KEY': 'synthetic-secret'}
+        with self.assertRaises(ValueError):
+            update.merge(self.public, self.public, self.raw, keys)
+        installed = update.merge(self.public, self.s3(), self.raw, keys)
+        with self.assertRaises(ValueError):
+            update.merge(self.s3(), self.public, installed, {})
+
+    def test_installed_s3_keeps_location_and_credentials(self):
+        keys = {'ASSET_S3_ACCESS_KEY_ID': 'synthetic-id', 'ASSET_S3_SECRET_ACCESS_KEY': 'synthetic-secret'}
+        installed = update.merge(self.public, self.s3(), self.raw, keys)
+        # An AI-only update keeps the stored store and credentials, also when tracked omits them.
+        for target in (self.s3(), copy.deepcopy(self.public)):
+            target['runtime'].pop('ASSET_STORE')
+            target['runtime']['PERSONA_COMPLETION_MODE'] = 'live'
+            result = update.runtime_values(update.merge(self.s3(), target, installed, {'PERSONA_COMPLETION_API_KEY': 'synthetic'}))
+            self.assertEqual((result['ASSET_STORE'], result['ASSET_S3_SECRET_ACCESS_KEY']), ('s3', 'synthetic-secret'))
+        # One credential rotates alone.
+        result = update.runtime_values(update.merge(self.s3(), self.s3(), installed, {'ASSET_S3_SECRET_ACCESS_KEY': 'rotated'}))
+        self.assertEqual((result['ASSET_S3_ACCESS_KEY_ID'], result['ASSET_S3_SECRET_ACCESS_KEY']), ('synthetic-id', 'rotated'))
+        # Files already stored there would become unreadable.
+        for key, value in [('ASSET_S3_BUCKET', 'other-assets'), ('ASSET_S3_PREFIX', 'other'),
+                           ('ASSET_S3_ENDPOINT', 'https://other.r2.example'), ('ASSET_S3_REGION', 'eu')]:
+            moved = self.s3()
+            moved['runtime'][key] = value
+            with self.assertRaises(ValueError):
+                update.merge(self.s3(), moved, installed, {})
+
     def test_live_dify_requires_dedicated_encryption_and_referenced_key(self):
         target = copy.deepcopy(self.public)
         target['runtime'].update(DIFY_MODE='live', DIFY_ORCHESTRATORS_JSON=json.dumps([{'keyEnv':'DIFY_KEY_STAGE'}]))
