@@ -461,7 +461,7 @@ route refuses. It is not an accepted recovery path.
 
 Preconditions: a root session on the host; a migration the application's owner has
 reviewed (destructive ones such as `booklets:0008-reset` need the owner's explicit
-decision; no off-host backup exists, so staging data is not treated as recoverable); the
+decision; take a backup through report/prepare/apply first: the first one exists since 2026-12-20); the
 exact immutable image digest of the blocked release, taken from the failed release job; no
 other operation holding the application lock.
 
@@ -511,7 +511,9 @@ owner decisions of 2026-12-20 recorded with each item):
 - [ ] Root readback that the controller bundle with #21 is installed. Readback 2026-12-20:
   the newest installed bundle is `4bfd3b1b…` (built from #12, `31d6862`), so #19 to #22 are
   merged, not installed.
-- [ ] Approval executor that knows Unitale. The first staging backup (plan `4b46fa4c…`,
+- [x] Approval executor that knows Unitale (done 2026-12-20: #25 merged, host trust updated to
+  `2c92a6c` by root; the first backup then completed, run 50650665014, snapshot `e70994f1…`,
+  verified). The first staging backup (plan `4b46fa4c…`,
   2026-12-20) failed in the Actions client before contacting the host: the executor's client
   checkout was pinned to `8798603`, whose `config/approval-targets.json` names only Unibase.
   The executor now checks out `9ce16a6` (client script unchanged) and Apply deployment plan
