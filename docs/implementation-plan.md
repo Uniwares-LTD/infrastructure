@@ -70,6 +70,9 @@ covers a concrete reviewed scope; unexpected destructive changes require reasses
 - [ ] Implement minimum manual backup/restore with verified off-host encryption,
   retention and workflow-only permissions. Rehearse MongoDB/GridFS restoration before
   treating staging data as recoverable; backup before destructive changes/migrations.
+- [ ] Unitale staging recovery set-up and production object storage: see the
+  [open prerequisites](operations.md#unitale-staging-state-interim-data-operations-and-open-prerequisites);
+  until then migrations are applied by hand (interim).
 - [ ] Rehearse image/config rollback when a real compatible previous release exists;
   do not create a release solely to satisfy a runbook checkpoint.
 - [x] Implement Unibase image retention and verify the authorized initial cleanup.

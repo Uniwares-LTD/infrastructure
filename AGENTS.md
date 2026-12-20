@@ -69,6 +69,8 @@ Apply before the first action of every request. The full rules are the Handbook'
   Never request private
   key contents in chat or Git. Verify the documented host fingerprint on each device.
   Shared admin login does not establish unattended sudo or routine deploy authority.
+- Unitale staging state, the interim by-hand migration procedure and open recovery and object-storage
+  prerequisites are canonical in [operations](docs/operations.md#unitale-staging-state-interim-data-operations-and-open-prerequisites); link, do not copy.
 - Preserve existing services and their owners. Tunnel/Dify/Booklet ownership remains
   with agentic-poc until a separately reviewed transfer. Do not apply competing
   Terraform configurations or replace a complete tunnel route list from an app repo.
