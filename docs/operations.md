@@ -455,8 +455,9 @@ data-operations migration route needs `/etc/unitale/staging/recovery.json` and i
 recovery set-up, which did not exist. The owner applied such migrations by hand as root on
 the staging host: `booklets:0007`, `0008`, `0009` and `0010` were applied this way. The
 recovery set-up was installed on 2026-12-20 (below); the next pending migration is the
-first to try the report/prepare/apply route, and this procedure stays only as the fallback
-if that route refuses. It is not an accepted recovery path.
+first to try the report/prepare/apply route (likely to refuse until the controller bundle
+with #21 is read back as installed), and this procedure stays only as the fallback if that
+route refuses. It is not an accepted recovery path.
 
 Preconditions: a root session on the host; a migration the application's owner has
 reviewed (destructive ones such as `booklets:0008-reset` need the owner's explicit
@@ -510,9 +511,13 @@ owner decisions of 2026-12-20 recorded with each item):
 - [ ] Root readback that the controller bundle with #21 is installed.
 - [ ] Then retire the interim procedure and use report/prepare/apply.
 
-Password rotation: `restic key add` with the new password, update the host file and the
-owner's password-manager entry, check `restic snapshots` opens with the new file, then
-`restic key remove` the old key. Keep an old key while a retained backup still needs it.
+Password rotation (not yet exercised here), in this order: with the current password file,
+`restic key add` the new password and note the old key's ID from `restic key list`; replace
+the host file with the new password and update the owner's password-manager entry; check
+that `restic snapshots` opens with the new file; then `restic key remove OLD_KEY_ID`. All
+snapshots stay readable with the new password, because restic keys wrap one repository
+master key. Rotating the database user or the bucket key instead means rewriting
+`recovery.json`, since it reuses the runtime credentials.
 
 **Open prerequisites: Unitale production object storage** (production is not set up):
 bucket, endpoint, region and the two credentials `ASSET_S3_ACCESS_KEY_ID` and
@@ -730,7 +735,8 @@ predecessor and atomically retains it. Trust changes remain a separate operator 
 Install reviewed MongoDB database tools and restic before enabling recovery. The operator
 creates root-private `/etc/<app>/<staging|production>/recovery.json` containing exactly
 repository (`s3:https://...`), passwordFile, accessKeyId, secretAccessKey, mongoUri and
-database. Use separate recovery credentials and a root-private restic password file;
+database. Use separate recovery credentials (Unitale staging reuses the runtime credentials
+by owner decision, see its state section) and a root-private restic password file;
 initialize the encrypted S3-compatible repository once with the recovery owner. Never
 put these values in plans, artifacts or Git. The database must match the app environment.
 
