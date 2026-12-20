@@ -461,8 +461,8 @@ route refuses. It is not an accepted recovery path.
 
 Preconditions: a root session on the host; a migration the application's owner has
 reviewed (destructive ones such as `booklets:0008-reset` need the owner's explicit
-decision; take a backup through report/prepare/apply first: the first one exists since 2026-12-20); the
-exact immutable image digest of the blocked release, taken from the failed release job; no
+decision and a backup taken first through report/prepare/apply, as the first one was on
+2026-12-20); the exact immutable image digest of the blocked release, taken from the failed release job; no
 other operation holding the application lock.
 
 1. Read the ledger: run the image's migration runner with `--status --json`.
@@ -511,14 +511,15 @@ owner decisions of 2026-12-20 recorded with each item):
 - [ ] Root readback that the controller bundle with #21 is installed. Readback 2026-12-20:
   the newest installed bundle is `4bfd3b1b…` (built from #12, `31d6862`), so #19 to #22 are
   merged, not installed.
-- [x] Approval executor that knows Unitale (done 2026-12-20: #25 merged, host trust updated to
-  `2c92a6c` by root; the first backup then completed, run 50650665014, snapshot `e70994f1…`,
-  verified). The first staging backup (plan `4b46fa4c…`,
-  2026-12-20) failed in the Actions client before contacting the host: the executor's client
-  checkout was pinned to `8798603`, whose `config/approval-targets.json` names only Unibase.
-  The executor now checks out `9ce16a6` (client script unchanged) and Apply deployment plan
-  calls executor `2c92a6c`; the host's `approval-trust.json` needs the same `executorRef` and
-  `executorSha` (root), or every apply, Unibase's included, is refused.
+- [x] Approval executor that knows Unitale (2026-12-20). The first attempt at the staging
+  backup (plan `4b46fa4c…`) failed in the Actions client before contacting the host: the
+  executor's client checkout was pinned to `8798603`, whose `config/approval-targets.json`
+  names only Unibase. #25 moved the checkout to `9ce16a6` (client script unchanged) and made
+  Apply deployment plan call executor `2c92a6c`. Root then set `executorRef` and
+  `executorSha` in the host's `approval-trust.json` to `2c92a6c` (previous file kept as
+  `approval-trust.json.before-2c92a6c`). The same plan then completed: run 50650665014,
+  snapshot `e70994f1…`, verified. A future executor change needs the same host update, or
+  every apply, Unibase's included, is refused.
 - [ ] Then retire the interim procedure and use report/prepare/apply.
 
 Password rotation (not yet exercised here), in this order: with the current password file,
