@@ -2,8 +2,8 @@
   "repositoryId": "1429577011",
   "ownerId": "337243991",
   "ref": "refs/heads/main",
-  "executorRef": "Uniwares-LTD/infrastructure/.github/workflows/apply-plan-executor.yml@149b02c261e2a41799b8a94e9cb3c9738d16787e",
-  "executorSha": "149b02c261e2a41799b8a94e9cb3c9738d16787e",
+  "executorRef": "Uniwares-LTD/infrastructure/.github/workflows/apply-plan-executor.yml@2c92a6cd2bcfb678b521c808c5cfd10e6c9c2777",
+  "executorSha": "2c92a6cd2bcfb678b521c808c5cfd10e6c9c2777",
   "adminIds": [
     "11483236",
     "11900027",

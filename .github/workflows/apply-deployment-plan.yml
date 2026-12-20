@@ -39,7 +39,7 @@ jobs:
           [[ "$PLAN_ID" =~ ^[a-f0-9]{64}$ && "$PLAN_ID" == "$PLAN_DIGEST" ]]
   apply:
     needs: validate
-    uses: Uniwares-LTD/infrastructure/.github/workflows/apply-plan-executor.yml@149b02c261e2a41799b8a94e9cb3c9738d16787e
+    uses: Uniwares-LTD/infrastructure/.github/workflows/apply-plan-executor.yml@2c92a6cd2bcfb678b521c808c5cfd10e6c9c2777
     with:
       project: ${{ inputs.project }}
       environment: ${{ inputs.environment }}
