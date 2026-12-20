@@ -508,7 +508,15 @@ owner decisions of 2026-12-20 recorded with each item):
 - [ ] Rehearsed restore into a disposable `_rehearsal_NAME` database: skipped by owner
   decision for staging (2026-12-20). The archive covers MongoDB only; R2 objects (pictures)
   are not backed up, by owner decision ("they don't need backup").
-- [ ] Root readback that the controller bundle with #21 is installed.
+- [ ] Root readback that the controller bundle with #21 is installed. Readback 2026-12-20:
+  the newest installed bundle is `4bfd3b1b…` (built from #12, `31d6862`), so #19 to #22 are
+  merged, not installed.
+- [ ] Approval executor that knows Unitale. The first staging backup (plan `4b46fa4c…`,
+  2026-12-20) failed in the Actions client before contacting the host: the executor's client
+  checkout was pinned to `8798603`, whose `config/approval-targets.json` names only Unibase.
+  The executor now checks out `9ce16a6` (client script unchanged) and Apply deployment plan
+  calls executor `2c92a6c`; the host's `approval-trust.json` needs the same `executorRef` and
+  `executorSha` (root), or every apply, Unibase's included, is refused.
 - [ ] Then retire the interim procedure and use report/prepare/apply.
 
 Password rotation (not yet exercised here), in this order: with the current password file,
