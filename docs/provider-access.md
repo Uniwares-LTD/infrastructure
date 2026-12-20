@@ -109,6 +109,12 @@ are unused. Runtime files and retained snapshots on the VPS remain private.
 | Backup storage | Conditional, destination unresolved | App / `backup-storage-access` | `<environment>-backup-storage-access.json` | Proposed consumer only | Selected storage owner issues scoped access | Required backup read/write/retention scope only | Future backup/restore | Save issued credentials; recovery must work without original VPS |
 | Backup encryption | Conditional, implementation required | App / `backup-encryption-key` | `<environment>-backup-encryption-key.txt` | Proposed consumer only | Generate with selected encryption tooling | Decrypt app backups | Future backup/restore | Retain old keys for retained backups; loss can make backups unrecoverable |
 
+Installed instance (2026-12-20): Unitale staging's backup encryption key is the restic password
+in `/etc/unitale/staging/restic-password`, with the owner's password-manager copy "Unitale
+staging – backup repository password". Its backup storage and recovery database access reuse
+the staging runtime credentials by owner decision; see the
+[Unitale staging recovery set-up](operations.md#unitale-staging-state-interim-data-operations-and-open-prerequisites).
+
 ### Optional and legacy inputs
 
 For the approved staging AI activation, use protected files named
