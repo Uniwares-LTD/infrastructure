@@ -21,7 +21,7 @@ Uniwares-LTD/unitale#21).
 | Database | Atlas `kids-booklet`, database and user `unitale_staging` |
 | Object store | Cloudflare R2 via S3 settings (public values in Unitale's `deploy/environments/staging.json`; credentials by name only, in `/etc/unitale/staging/runtime.env`) |
 | Recovery | Configured 2026-12-20 (owner, root): `/etc/unitale/staging/recovery.json` and `restic-password` (root, 0600); restic repository `81d7daf907` under the staging bucket's `backups/unitale-staging`; restic 0.16.4, MongoDB database tools 100.20.1; first backup 2026-12-20 (snapshot `e70994f1…`, verified), restore not rehearsed; approval trust executor `2c92a6c` (2026-12-20); see [Unitale staging recovery set-up](../operations.md#unitale-staging-state-interim-data-operations-and-open-prerequisites). Migrations were applied by hand until the recovery set-up |
-| Installed controller | Bundle with #21/#22 not recorded as installed; controller identities here date from 2026-10-31 and 2026-11-26 |
+| Installed controller | 2026-12-20 (owner, root): bundle `494e52b0169b1ae237814aa664a47c93a019ff53309cd310834ceb3f27cb7f0b` from main `a062609` (#19 to #26); dispatcher `5264d133ada31d5aecbf6c1b7d40a5a4a61336991b6b6829e646abfda3a5f2e0`; previous dispatcher `829ef3f6…` (bundle `167fa269…` from #19, `4ca5e6d`) kept; the tables below are the 2026-10-31 identities |
 | Controller capabilities | P0 readback 2026-11-26: `operation-lock-v1`, `plans-v2`, `github-oidc-v1`, `image-retention-v1`, `data-operations-v1` |
 
 ## Installed control and capacity — 2026-10-31
