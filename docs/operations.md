@@ -428,13 +428,12 @@ Other documents link here instead of repeating it.
 
 **State.** Staging is registered on srv1 and serves the 2026-12-20 release at
 https://unitale-staging.uniwares.co.uk (reported by the owner and Unitale's guide, not
-re-checked by Infrastructure). The controller carries the first-release fix
-([#19](https://github.com/Uniwares-LTD/infrastructure/pull/19), installed at `4ca5e6d` per
-Unitale's runbook). Whether the controller bundle containing
-[#21](https://github.com/Uniwares-LTD/infrastructure/pull/21) (a missing recovery
-prerequisite answers OWNER_ACTION_REQUIRED instead of INTERNAL_FAILURE) is installed on the
-host is **not recorded anywhere**: the inventory still lists the 2026-10-31 bundle. Treat
-it as merged, not installed, until a root readback is recorded.
+re-checked by Infrastructure). Since 2026-12-20 the controller is the bundle built from main
+`a062609`, which carries [#19](https://github.com/Uniwares-LTD/infrastructure/pull/19) to #26,
+including [#21](https://github.com/Uniwares-LTD/infrastructure/pull/21) (a missing recovery
+prerequisite answers OWNER_ACTION_REQUIRED instead of INTERNAL_FAILURE); before it, the #19
+bundle (`4ca5e6d`) was installed. Readback in the checklist below and in the
+[srv1 inventory](inventory/srv1.md).
 
 **Binary data.** Unitale stores binary data in an object store. Staging uses Cloudflare R2
 through S3 settings: `ASSET_STORE=s3` and the public `ASSET_S3_*` values are tracked in
@@ -508,9 +507,13 @@ owner decisions of 2026-12-20 recorded with each item):
 - [ ] Rehearsed restore into a disposable `_rehearsal_NAME` database: skipped by owner
   decision for staging (2026-12-20). The archive covers MongoDB only; R2 objects (pictures)
   are not backed up, by owner decision ("they don't need backup").
-- [ ] Root readback that the controller bundle with #21 is installed. Readback 2026-12-20:
-  the newest installed bundle is `4bfd3b1b…` (built from #12, `31d6862`), so #19 to #22 are
-  merged, not installed.
+- [x] Controller bundle with #21 installed (2026-12-20, owner as root, with
+  `controller-install.py`): bundle `494e52b0…` built from main `a062609` (#19 to #26). The
+  previous dispatcher (`829ef3f6…`, pointing at the #19 bundle `167fa269…`, `4ca5e6d`) is
+  kept as `uniwares-deploy.previous-829ef3f6…`, and the approval trust as
+  `approval-trust.json.before-a062609`. New dispatcher `5264d133…`. A read-only Unitale
+  migration report through it then answered `proceed` (16 ledger entries, none pending, run
+  50654545708).
 - [x] Approval executor that knows Unitale (2026-12-20). The first attempt at the staging
   backup (plan `4b46fa4c…`) failed in the Actions client before contacting the host: the
   executor's client checkout was pinned to `8798603`, whose `config/approval-targets.json`
