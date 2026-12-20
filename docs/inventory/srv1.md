@@ -4,10 +4,12 @@ Original discovery observed **2026-10-22**, with subsequent dated evidence below
 This is a sanitized snapshot, not an ongoing health guarantee. No SSH credential
 was supplied and no host change was performed during this discovery.
 
-## Unitale staging registration — proposed 2026-11-27
+## Unitale staging registration
 
-Reviewed configuration only; nothing below is installed until the Unitale Gate 1 root
-batch and its readback ([Unitale runbook](https://github.com/Uniwares-LTD/unitale/blob/main/docs/staging-first-deployment.md),
+Proposed 2026-11-27; Unitale staging is registered and serves the 2026-12-20 release at
+https://unitale-staging.uniwares.co.uk (state, data operations and open prerequisites:
+[operations](../operations.md#unitale-staging-state-interim-data-operations-and-open-prerequisites)).
+The values below are reviewed configuration, not a fresh host readback; the Gate 1 batch and readback ([Unitale runbook](https://github.com/Uniwares-LTD/unitale/blob/main/docs/staging-first-deployment.md),
 Uniwares-LTD/unitale#21).
 
 | Item | Configured value |
@@ -17,6 +19,9 @@ Uniwares-LTD/unitale#21).
 | Hostname and listener | `unitale-staging.uniwares.co.uk` → loopback `34312`, routed by agentic-poc Terraform |
 | Ingress subnet | `172.30.243.0/24` (P0 2026-11-26: no network or route in use; `172.23.251.128/28` conflicts with `minio_default`) |
 | Database | Atlas `kids-booklet`, database and user `unitale_staging` |
+| Object store | Cloudflare R2 via S3 settings (public values in Unitale's `deploy/environments/staging.json`; credentials by name only, in `/etc/unitale/staging/runtime.env`) |
+| Recovery | Not configured: no `/etc/unitale/staging/recovery.json`; migrations applied by hand as an interim procedure |
+| Installed controller | Bundle with #21/#22 not recorded as installed; controller identities here date from 2026-10-31 and 2026-11-26 |
 | Controller capabilities | P0 readback 2026-11-26: `operation-lock-v1`, `plans-v2`, `github-oidc-v1`, `image-retention-v1`, `data-operations-v1` |
 
 ## Installed control and capacity — 2026-10-31

@@ -2,6 +2,7 @@
 
 Infrastructure owns shared-host inventory, restricted controllers, explicit approval
 trust, maintenance and operational recovery. Unibase staging is installed and verified;
+Unitale staging is registered and serving (state and open prerequisites: [operations](docs/operations.md#unitale-staging-state-interim-data-operations-and-open-prerequisites));
 production activation, recovery rehearsal and automatic-cleanup activation remain pending.
 Application release identities and acceptance belong to each application repository.
 The default branch is `main`.

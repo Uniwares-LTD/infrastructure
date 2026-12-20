@@ -418,13 +418,97 @@ ledger or pending configuration recovery requires owner investigation, not delet
 of blocker files. Command updates retain their predecessor; disable the timer before
 investigating repeated failures. Database restore is never image-cleanup recovery.
 
+## Unitale staging: state, interim data operations and open prerequisites
+
+This section is the canonical Infrastructure statement for Unitale (as of 2026-12-20).
+Application release identity and acceptance stay in
+[Unitale's deployment guide](https://github.com/Uniwares-LTD/unitale/blob/main/docs/deployment.md#current-staging-release);
+the registration values are in the [inventory](inventory/srv1.md#unitale-staging-registration).
+Other documents link here instead of repeating it.
+
+**State.** Staging is registered on srv1 and serves the 2026-12-20 release at
+https://unitale-staging.uniwares.co.uk (reported by the owner and Unitale's guide, not
+re-checked by Infrastructure). The controller carries the first-release fix
+([#19](https://github.com/Uniwares-LTD/infrastructure/pull/19), installed at `4ca5e6d` per
+Unitale's runbook). Whether the controller bundle containing
+[#21](https://github.com/Uniwares-LTD/infrastructure/pull/21) (a missing recovery
+prerequisite answers OWNER_ACTION_REQUIRED instead of INTERNAL_FAILURE) is installed on the
+host is **not recorded anywhere**: the inventory still lists the 2026-10-31 bundle. Treat
+it as merged, not installed, until a root readback is recorded.
+
+**Binary data.** Unitale stores binary data in an object store. Staging uses Cloudflare R2
+through S3 settings: `ASSET_STORE=s3` and the public `ASSET_S3_*` values are tracked in
+Unitale's `deploy/environments/staging.json`; the two credentials
+`ASSET_S3_ACCESS_KEY_ID` and `ASSET_S3_SECRET_ACCESS_KEY` live only in the host's
+`/etc/unitale/staging/runtime.env` and are installed through the
+[root updater](#optional-ai-configuration-update) (merged in
+[#22](https://github.com/Uniwares-LTD/infrastructure/pull/22)). Since 2026-12-20 the app
+refuses the MongoDB byte store outside local work and Unitale's deploy configuration check
+requires both credentials on the host before a release. Unitale's private Redis runs with
+`--maxmemory 256mb --maxmemory-policy noeviction` and a 320 MB container limit; it holds
+rate-limit counters and upload parts that expire after 2 hours (contract: Unitale's
+deployment guide, Redis memory).
+
+**Interim migration procedure (stop-gap).** A Unitale release stops with
+`blocked-migrations` whenever a `before-release` migration is pending, because the
+data-operations migration route needs `/etc/unitale/staging/recovery.json` and its
+recovery set-up, which do not exist. Until they do, the owner applies such migrations by
+hand as root on the staging host. Migrations `booklets:0007`, `0008` and `0009` were
+applied this way. This is not an accepted recovery path.
+
+Preconditions: a root session on the host; a migration the application's owner has
+reviewed (destructive ones such as `booklets:0008-reset` need the owner's explicit
+decision; no off-host backup exists, so staging data is not treated as recoverable); the
+exact immutable image digest of the blocked release, taken from the failed release job; no
+other operation holding the application lock.
+
+1. Read the ledger: run the image's migration runner with `--status --json`.
+2. Apply: run it with no arguments (pending migrations apply in order).
+3. Re-read the ledger and confirm the expected ids and ledger digest.
+4. Rerun the failed release job only, not a new promotion.
+
+Every run uses this form:
+
+```text
+docker run --rm -i --user 1001:1001 --read-only --cap-drop ALL \
+  --security-opt no-new-privileges --network unitale-staging_application \
+  --env-file /etc/unitale/staging/runtime.env --entrypoint node \
+  ghcr.io/uniwares-ltd/unitale@sha256:IMAGE_DIGEST \
+  /app/migration-runner.cjs [--status --json]
+```
+
+The runner sits outside the controller: no plan, approval, journal or backup binds it.
+Record the executor, digest, ledger before/after and time in the release evidence; never
+print the runtime file.
+
+**Open prerequisites: Unitale staging recovery** (all open, as are the owner's questions
+about them):
+
+- [ ] Off-host backup destination (S3-compatible repository) and retention decision.
+- [ ] restic and MongoDB database tools installed on the host.
+- [ ] Root-private restic password file and encryption-key recovery owner.
+- [ ] Separate recovery database credentials (not the app's runtime credentials).
+- [ ] `/etc/unitale/staging/recovery.json` in the [documented shape](#manual-encrypted-mongodb-and-gridfs-recovery).
+- [ ] A rehearsed restore into a disposable `_rehearsal_NAME` database. The archive covers
+  MongoDB only; R2 objects are not in it, so an object-store backup or versioning decision
+  is also open.
+- [ ] Root readback that the controller bundle with #21 is installed.
+- [ ] Then retire the interim procedure and use report/prepare/apply.
+
+**Open prerequisites: Unitale production object storage** (production is not set up):
+bucket, endpoint, region and the two credentials `ASSET_S3_ACCESS_KEY_ID` and
+`ASSET_S3_SECRET_ACCESS_KEY` are all required, because production must not start on the
+Mongo byte store. Add the public values to Unitale's production environment JSON and
+install the credentials through the updater. Production activation also needs the recovery
+items above for `/etc/unitale/production`; none is started.
+
 ## Minimum staging backup and recovery
 
 Manual encrypted MongoDB/GridFS backup and restore are implemented through the
 [approved recovery interface](#manual-encrypted-mongodb-and-gridfs-recovery). Configure
 the off-host destination, encryption-key recovery and separate database credentials,
 then rehearse restoration to a disposable database before claiming recovery acceptance.
-These live prerequisites remain pending. Do not automatically restore data after an
+These live prerequisites remain pending; Unitale staging's list is in its [open prerequisites](#unitale-staging-state-interim-data-operations-and-open-prerequisites). Do not automatically restore data after an
 image deployment failure. Runtime-secret recovery remains separate; shared Firebase
 identities and Dify infrastructure are outside an application database restore.
 
@@ -520,7 +604,8 @@ checksum-bound source bundle, derives changed setting names and credential refer
 application control-script/template updates),
 and stores an immutable canonical plan under `/var/lib/<app>/operation-plans`.
 No candidate code runs during preparation. Provider and data-migration executors are
-unsupported and return OWNER_ACTION_REQUIRED. Existing optional AI/MCP settings use
+unsupported and return OWNER_ACTION_REQUIRED, as does a missing, untrusted or over-permissive
+`recovery.json`/password file (since #21; install status for Unitale staging is in its [state section](#unitale-staging-state-interim-data-operations-and-open-prerequisites)). Existing optional AI/MCP settings use
 the bounded updater; other host changes require an explicit executor extension.
 
 The plan binds source/image/bundle/configuration identities, observed registration
