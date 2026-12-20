@@ -20,7 +20,7 @@ Uniwares-LTD/unitale#21).
 | Ingress subnet | `172.30.243.0/24` (P0 2026-11-26: no network or route in use; `172.23.251.128/28` conflicts with `minio_default`) |
 | Database | Atlas `kids-booklet`, database and user `unitale_staging` |
 | Object store | Cloudflare R2 via S3 settings (public values in Unitale's `deploy/environments/staging.json`; credentials by name only, in `/etc/unitale/staging/runtime.env`) |
-| Recovery | Not configured: no `/etc/unitale/staging/recovery.json`; migrations applied by hand as an interim procedure |
+| Recovery | Configured 2026-12-20 (owner, root): `/etc/unitale/staging/recovery.json` and `restic-password` (root, 0600); restic repository `81d7daf907` under the staging bucket's `backups/unitale-staging`; restic 0.16.4, MongoDB database tools 100.20.1; no backup taken yet, restore not rehearsed; see [Unitale staging recovery set-up](../operations.md#unitale-staging-state-interim-data-operations-and-open-prerequisites). Migrations were applied by hand until then |
 | Installed controller | Bundle with #21/#22 not recorded as installed; controller identities here date from 2026-10-31 and 2026-11-26 |
 | Controller capabilities | P0 readback 2026-11-26: `operation-lock-v1`, `plans-v2`, `github-oidc-v1`, `image-retention-v1`, `data-operations-v1` |
 

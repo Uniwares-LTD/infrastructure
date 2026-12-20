@@ -449,12 +449,15 @@ requires both credentials on the host before a release. Unitale's private Redis 
 rate-limit counters and upload parts that expire after 2 hours (contract: Unitale's
 deployment guide, Redis memory).
 
-**Interim migration procedure (stop-gap).** A Unitale release stops with
-`blocked-migrations` whenever a `before-release` migration is pending, because the
+**Interim migration procedure (stop-gap).** Until 2026-12-20 a Unitale release stopped with
+`blocked-migrations` whenever a `before-release` migration was pending, because the
 data-operations migration route needs `/etc/unitale/staging/recovery.json` and its
-recovery set-up, which do not exist. Until they do, the owner applies such migrations by
-hand as root on the staging host. Migrations `booklets:0007`, `0008` and `0009` were
-applied this way. This is not an accepted recovery path.
+recovery set-up, which did not exist. The owner applied such migrations by hand as root on
+the staging host: `booklets:0007`, `0008`, `0009` and `0010` were applied this way. The
+recovery set-up was installed on 2026-12-20 (below); the next pending migration is the
+first to try the report/prepare/apply route (likely to refuse until the controller bundle
+with #21 is read back as installed), and this procedure stays only as the fallback if that
+route refuses. It is not an accepted recovery path.
 
 Preconditions: a root session on the host; a migration the application's owner has
 reviewed (destructive ones such as `booklets:0008-reset` need the owner's explicit
@@ -481,19 +484,40 @@ The runner sits outside the controller: no plan, approval, journal or backup bin
 Record the executor, digest, ledger before/after and time in the release evidence; never
 print the runtime file.
 
-**Open prerequisites: Unitale staging recovery** (all open, as are the owner's questions
-about them):
+**Unitale staging recovery set-up** (installed by the owner as root on 2026-12-20, 14:54 UTC;
+owner decisions of 2026-12-20 recorded with each item):
 
-- [ ] Off-host backup destination (S3-compatible repository) and retention decision.
-- [ ] restic and MongoDB database tools installed on the host.
-- [ ] Root-private restic password file and encryption-key recovery owner.
-- [ ] Separate recovery database credentials (not the app's runtime credentials).
-- [ ] `/etc/unitale/staging/recovery.json` in the [documented shape](#manual-encrypted-mongodb-and-gridfs-recovery).
-- [ ] A rehearsed restore into a disposable `_rehearsal_NAME` database. The archive covers
-  MongoDB only; R2 objects are not in it, so an object-store backup or versioning decision
-  is also open.
+- [x] Off-host backup destination: restic repository `81d7daf907`, version 2, at
+  `s3:https://9fe70413989f2aca355a77e318b068b1.r2.cloudflarestorage.com/kids-booklet-staging-assets/backups/unitale-staging`
+  (the staging asset bucket under its own `backups/unitale-staging` prefix; owner: "use the
+  same bucket"). Retention: keep every backup until retention work exists (owner agreed).
+- [x] restic 0.16.4 and MongoDB database tools 100.20.1 installed on the host.
+- [x] Root-private password file `/etc/unitale/staging/restic-password` (0600). The
+  encryption-key recovery owner is the application owner, who keeps the only other copy in
+  their password manager as "Unitale staging – backup repository password". It is never
+  sent to an agent, a plan, an artifact or Git. If both copies are lost, every backup in the
+  repository is unreadable: create a new repository and take a fresh backup.
+- [ ] Separate recovery credentials: not used. By owner decision (2026-12-20, "use existing
+  user") `recovery.json` reuses the app's runtime database user and the staging bucket's
+  access key, both read from `runtime.env` when the file was written. Rotating either
+  credential means rewriting `recovery.json` too. Staging only; production gets its own
+  decision.
+- [x] `/etc/unitale/staging/recovery.json` (root, 0600) in the
+  [documented shape](#manual-encrypted-mongodb-and-gridfs-recovery), database
+  `unitale_staging`.
+- [ ] Rehearsed restore into a disposable `_rehearsal_NAME` database: skipped by owner
+  decision for staging (2026-12-20). The archive covers MongoDB only; R2 objects (pictures)
+  are not backed up, by owner decision ("they don't need backup").
 - [ ] Root readback that the controller bundle with #21 is installed.
 - [ ] Then retire the interim procedure and use report/prepare/apply.
+
+Password rotation (not yet exercised here), in this order: with the current password file,
+`restic key add` the new password and note the old key's ID from `restic key list`; replace
+the host file with the new password and update the owner's password-manager entry; check
+that `restic snapshots` opens with the new file; then `restic key remove OLD_KEY_ID`. All
+snapshots stay readable with the new password, because restic keys wrap one repository
+master key. Rotating the database user or the bucket key instead means rewriting
+`recovery.json`, since it reuses the runtime credentials.
 
 **Open prerequisites: Unitale production object storage** (production is not set up):
 bucket, endpoint, region and the two credentials `ASSET_S3_ACCESS_KEY_ID` and
@@ -711,7 +735,8 @@ predecessor and atomically retains it. Trust changes remain a separate operator 
 Install reviewed MongoDB database tools and restic before enabling recovery. The operator
 creates root-private `/etc/<app>/<staging|production>/recovery.json` containing exactly
 repository (`s3:https://...`), passwordFile, accessKeyId, secretAccessKey, mongoUri and
-database. Use separate recovery credentials and a root-private restic password file;
+database. Use separate recovery credentials (Unitale staging reuses the runtime credentials
+by owner decision, see its state section) and a root-private restic password file;
 initialize the encrypted S3-compatible repository once with the recovery owner. Never
 put these values in plans, artifacts or Git. The database must match the app environment.
 
