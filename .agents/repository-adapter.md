@@ -30,6 +30,7 @@ review. Readiness warnings are advisory; real test and operational failures must
 reported. Do not add a deployment or CI gate solely for adoption.
 On macOS, prefix the tests with `TMPDIR="$(cd "$TMPDIR" && pwd -P)"`. The default temporary
 folder is a symbolic link, so release checks fail there with `UNTRUSTED_RELEASE`.
+Report skipped tests with the pass count. These tests do not contact a host, so list any live check under "Not run".
 The selected tracking destination is Uniwares project #2, recorded in tracking.json.
 Live identity, fields, association and access remain unverified because the current
 CLI lacks read:project. Repair access and verify before external tracking changes;
