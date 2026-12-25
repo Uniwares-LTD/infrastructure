@@ -46,7 +46,8 @@ recorded task snapshot for explicit synchronization. `handbook:ready` is offline
 Run `node scripts/handbook.mjs resources --revision SHA` with the task's returned SHA,
 then `npm run handbook:sync -- --source SNAPSHOT` and
 `npm run handbook:entrypoints -- --source SNAPSHOT` with its returned resourcePath.
-Run `python3 -m unittest discover -s tests` for control behavior.
+Run `python3 -m unittest discover -s tests` for control behavior. On macOS and Windows,
+follow the [adapter's test notes](.agents/repository-adapter.md#validation-and-tracking).
 
 Adoption uses the eight core workflow skills and no frontend technology skills.
 Local guidance lives in the [adapter](.agents/repository-adapter.md) and
