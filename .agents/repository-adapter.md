@@ -24,10 +24,17 @@ verification and failure/resume. Do not replay completed bootstrap.
 
 ## Validation and tracking
 
-Run `python -m unittest discover -s tests` and affected Handbook readiness/entrypoint
+Run `python3 -m unittest discover -s tests` and affected Handbook readiness/entrypoint
 checks. Node is workstation tooling, not a host dependency. Run a separate read-only
 review. Readiness warnings are advisory; real test and operational failures must be
 reported. Do not add a deployment or CI gate solely for adoption.
+On macOS, prefix the tests with `TMPDIR="$(cd "$TMPDIR" && pwd -P)"`. The default temporary
+folder is a symbolic link, so release checks fail there with `UNTRUSTED_RELEASE`.
+On Windows, use `py -3 -m unittest discover -s tests`: `python3` can be only the Microsoft
+Store shortcut. The tests need Linux file locks, permissions and symbolic links, so some fail
+there without a fault in the code. For a full result, use Linux or the pull request's
+`controller` check, and say which one you used.
+Report skipped tests with the pass count. These tests do not contact a host, so list any live check under "Not run".
 The selected tracking destination is Uniwares project #2, recorded in tracking.json.
 Live identity, fields, association and access remain unverified because the current
 CLI lacks read:project. Repair access and verify before external tracking changes;
