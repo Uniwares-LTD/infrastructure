@@ -433,7 +433,8 @@ re-checked by Infrastructure). Since 2026-12-20 the controller is the bundle bui
 including [#21](https://github.com/Uniwares-LTD/infrastructure/pull/21) (a missing recovery
 prerequisite answers OWNER_ACTION_REQUIRED instead of INTERNAL_FAILURE); before it, the #19
 bundle (`4ca5e6d`) was installed. Readback in the checklist below and in the
-[srv1 inventory](inventory/srv1.md).
+[srv1 inventory](inventory/srv1.md). The application control bundle was updated on
+2026-12-27; the inventory records its identity.
 
 **Binary data.** Unitale stores binary data in an object store. Staging uses Cloudflare R2
 through S3 settings: `ASSET_STORE=s3` and the public `ASSET_S3_*` values are tracked in
@@ -653,6 +654,34 @@ require a fresh plan. Root-private journals record intent before mutation and co
 checkpoints afterward. One-use JWT IDs reject replay. A fresh workflow dispatch may
 resume completed checkpoints; uncertain writes require conclusive readback. Workflow
 reruns are rejected because actor identity alone cannot establish who clicked rerun.
+
+### When preparation answers OTHER_ENVIRONMENT_CHANGED
+
+A control bundle holds the staging and production settings together. Preparation for one
+environment is refused when the other environment's settings differ from the installed
+bundle. No plan is saved and the host is unchanged, but the application image is already
+published. Repeating the preparation gives the same answer.
+
+For staging, a trusted root operator can install the reviewed bundle with
+[`update-app-config.py`](#optional-ai-configuration-update). It checks that the staging
+changes are within its supported scope, but **does not compare the production settings**,
+so review those differences by name first. When no credential changes, the private input
+is `{}`.
+
+1. Build the bundle from the exact commit on the application's environment branch.
+2. Compare the control files and both `deploy/environments/*.json` files in the new bundle
+   with the installed copy in `/opt/uniwares-control/<project>/<installed bundle>/`, by
+   file and setting name. Continue only if every difference is expected.
+3. Run the updater's preview as root. It prints only a pass or a stop, not the
+   differences. If it passes, run it again with `--apply`. It prints `CONFIGURATION_PREPARED`; nothing restarts.
+4. Run the application's normal staging release, then its check workflow. The release
+   copies the new control files and restarts staging briefly.
+5. Read back the changed file in the serving release folder and record the bundle in the
+   [inventory](inventory/srv1.md).
+
+If a step stops, do not repeat it before inspecting the state. The updater's section
+describes recovery of an interrupted update. The updater has no production route.
+First used for Unitale staging on 2026-12-27, after Unitale run 52059364703 was refused.
 
 ### Initial trust and controller installation
 
